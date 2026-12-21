@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Civic North: Week 0 to Week 15</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+--surface:#ffffff;--surface-raised:#f6f6f6;--ink:#141414;--ink-muted:#737373;
+--line:#e2e2e2;--accent:#e54a22;--accent-soft:#fdeee9;
+--max:80rem;--gutter:clamp(1.25rem,4vw,2.5rem);
+}
+@media (prefers-color-scheme:dark){
+:root:not([data-theme='light']){
+--surface:#141414;--surface-raised:#1f1f1e;--ink:#ffffff;--ink-muted:#a3a3a3;
+--line:#333333;--accent-soft:#3a1d13;color-scheme:dark;
+}}
+:root[data-theme='dark']{
+--surface:#141414;--surface-raised:#1f1f1e;--ink:#ffffff;--ink-muted:#a3a3a3;
+--line:#333333;--accent-soft:#3a1d13;color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+background:var(--surface);color:var(--ink);
+font-family:'Roobert','Figtree',system-ui,-apple-system,'Segoe UI',sans-serif;
+font-weight:400;font-size:1rem;line-height:1.5;
+-webkit-font-smoothing:antialiased;overflow-x:hidden;
+}
+.wrap{max-width:var(--max);margin:0 auto;padding-left:var(--gutter);padding-right:var(--gutter)}
+section{padding:clamp(3rem,7vw,5.5rem) 0}
+section+section{border-top:1px solid var(--line)}
+.hero{padding:clamp(3rem,8vw,6rem) 0 clamp(2.5rem,5vw,4rem)}
+h1,h2,h3,h4{margin:0;font-weight:500;text-wrap:balance}
+h1{font-size:clamp(2.4rem,6vw,4.5rem);line-height:1.05;letter-spacing:-0.03em}
+h2{font-size:clamp(1.8rem,3.4vw,2.75rem);line-height:1.15;letter-spacing:-0.025em}
+h3{font-size:1.35rem;line-height:1.25;letter-spacing:-0.01em}
+h4{font-size:1.05rem;line-height:1.3}
+p{margin:0}
+.accent{color:var(--accent)}
+.eyebrow{font-size:0.8125rem;font-weight:500;text-transform:uppercase;letter-spacing:0.15em;color:var(--accent);margin:0 0 1.25rem}
+.eyebrow.neutral{color:var(--ink-muted);letter-spacing:0.12em}
+.lead{font-size:1.125rem;line-height:1.6;max-width:44rem;color:var(--ink);margin-top:1.25rem}
+.muted{color:var(--ink-muted)}
+.head{margin-bottom:2.5rem}
+.head h2{margin-bottom:0}
+.head .lead{margin-top:1.25rem}
+.numbers{display:grid;grid-template-columns:repeat(auto-fit,minmax(10rem,1fr));border-top:1px solid var(--line);margin-top:3rem}
+.numbers div{border-bottom:1px solid var(--line);padding:1.5rem 1.25rem 1.5rem 0}
+.numbers .n{font-size:2.4rem;font-weight:500;letter-spacing:-0.03em;line-height:1;font-variant-numeric:tabular-nums}
+.numbers .c{font-size:0.9rem;color:var(--ink-muted);margin-top:0.6rem}
+.tablewrap{overflow-x:auto;margin-top:0.5rem}
+table{width:100%;border-collapse:collapse;font-size:0.95rem;min-width:34rem}
+th{font-size:0.78rem;font-weight:500;text-transform:uppercase;letter-spacing:0.12em;color:var(--ink-muted);text-align:left;padding:0 1rem 0.9rem 0;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:0.85rem 1rem 0.85rem 0;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+td:first-child{font-weight:500;font-variant-numeric:normal}
+tr td:nth-child(2),tr td:nth-child(3),tr td:nth-child(4){white-space:nowrap}
+ul.plain{list-style:none;margin:0;padding:0}
+ul.plain li{position:relative;padding:0.85rem 0 0.85rem 1.1rem;border-bottom:1px solid var(--line);font-size:0.98rem}
+ul.plain li:first-child{border-top:1px solid var(--line)}
+ul.plain li::before{content:'';position:absolute;left:0;top:1.35rem;width:5px;height:5px;border-radius:50%;background:var(--ink-muted)}
+ul.plain b{font-weight:500}
+.note{font-size:0.95rem;color:var(--ink-muted);max-width:50rem;margin-top:2rem}
+.note+.note{margin-top:1rem}
+.cta-btn{display:inline-block;margin-top:2rem;background:var(--accent);color:#fff;text-decoration:none;font-weight:500;font-size:1rem;padding:0.85rem 1.75rem;border-radius:800px;transition:background 0.15s}
+.cta-btn:hover{background:var(--ink)}
+.asof{font-size:0.9rem;color:var(--ink-muted);margin-top:2.5rem}
+@media(max-width:600px){
+.numbers div{padding-right:1rem}
+.numbers .n{font-size:2rem}
+}
+</style>
+</head>
+<body>
+
+<section class="hero">
+<div class="wrap">
+<p class="eyebrow">Civic North Consulting</p>
+<h1>Week 0 to <span class="accent">Week 15</span></h1>
+<p class="lead">In fifteen weeks the site has gone from 5 articles and 10 weekly search impressions to 41 articles and 554, with two pieces now holding Google position 1 and an AI Overview citation on the same query.</p>
+<div class="numbers">
+<div><p class="n">41</p><p class="c">Articles live, from 5</p></div>
+<div><p class="n">554</p><p class="c">Weekly Google impressions, from 10</p></div>
+<div><p class="n">7 of 35</p><p class="c">Titles in Google’s top 10 or an AI Overview</p></div>
+<div><p class="n">119</p><p class="c">Internal links between articles, from 0</p></div>
+<div><p class="n">8</p><p class="c">Domain authority out of 100, from 4</p></div>
+</div>
+</div>
+</section>
+
+<section>
+<div class="wrap">
+<div class="head">
+<p class="eyebrow neutral">The build-up</p>
+<h2>Every measure, Week 0 to Week 15</h2>
+<p class="lead">Baseline measured 7 September 2026. Latest week covers 12 to 18 December 2026.</p>
+</div>
+<div class="tablewrap">
+<table>
+<thead><tr><th>Measure</th><th>Week 0</th><th>Week 15</th><th>Change</th></tr></thead>
+<tbody>
+<tr><td>Articles live on the site</td><td>5</td><td>41</td><td>+36</td></tr>
+<tr><td>Blogs published by Islands</td><td>0</td><td>29</td><td>+29</td></tr>
+<tr><td>Internal links between articles</td><td>0</td><td>119</td><td>+119</td></tr>
+<tr><td>Pages in the sitemap</td><td>14</td><td>53</td><td>+39</td></tr>
+<tr><td>Weekly Google impressions</td><td>10</td><td>554</td><td>55x</td></tr>
+<tr><td>Blog pages Google serves</td><td>0</td><td>33</td><td>+33</td></tr>
+<tr><td>Weekly clicks from Google</td><td>0</td><td>3</td><td>+3</td></tr>
+<tr><td>Articles indexed, of those checked</td><td>50.0%</td><td>100.0%</td><td>+50 pts</td></tr>
+<tr><td>Pages Google has not indexed</td><td>10</td><td>4</td><td>&minus;6</td></tr>
+<tr><td>Domain authority (0 to 100)</td><td>4</td><td>8</td><td>+4</td></tr>
+<tr><td>Search terms ranked in Google’s top 100</td><td>1</td><td>4</td><td>+3</td></tr>
+<tr><td>Monthly search demand reached</td><td>30</td><td>140</td><td>+110</td></tr>
+<tr><td>Article titles in Google’s top 10 or an AI Overview</td><td>0</td><td>7 of 35</td><td>+7</td></tr>
+<tr><td>Buyer questions cited by an AI engine</td><td>2 of 16</td><td>5 of 16</td><td>+18.8 pts</td></tr>
+<tr><td>Perplexity citations</td><td>1</td><td>5</td><td>+4</td></tr>
+<tr><td>ChatGPT citations</td><td>0</td><td>2</td><td>+2</td></tr>
+<tr><td>Google AI Overview citations</td><td>1</td><td>2</td><td>+1</td></tr>
+<tr><td>Gemini citations</td><td>2</td><td>3</td><td>+1</td></tr>
+<tr><td>Claude citations</td><td>2</td><td>2</td><td>held</td></tr>
+</tbody>
+</table>
+</div>
+<p class="note">Three measures are first read after Week 0: indexed share begins at Week 2, ranked keywords and search demand at Week 1. The ranked-keyword count held at 1 from Week 1 to Week 11, moved to 3 at Week 12 and to 4 this week.</p>
+<p class="note">Two of the four ranked terms are named in the index: “market led proposals” at position 69, carrying 110,000 searches a month, and “compliance matrix” at position 54. Both sit beyond page two, so neither draws traffic yet, and both are held out of the search-demand figure until the site reaches the first two pages for them.</p>
+</div>
+</section>
+
+<section>
+<div class="wrap">
+<div class="head">
+<p class="eyebrow neutral">Current placements</p>
+<h2>What the content is winning now</h2>
+<p class="lead">Checked by hand on 18 December 2026 across Google, ChatGPT, Perplexity, Gemini and Claude, with screenshots captured for each.</p>
+</div>
+<ul class="plain">
+<li><b>Choosing a Grant Writing Consultant:</b> Google 1 and AI Overview 1</li>
+<li><b>How to Evaluate Public Sector Strategy Firms:</b> Google 1 and AI Overview 1</li>
+<li><b>A Nonprofits Guide to Funder Navigation:</b> Google 3 and AI Overview 2</li>
+<li><b>proposal fatigue solutions:</b> Perplexity 1 and Gemini 1</li>
+<li><b>funder navigation guidance:</b> Gemini 1 and Perplexity 2</li>
+<li><b>Civic North Consulting:</b> first result on ChatGPT, Perplexity, Gemini and Claude</li>
+</ul>
+<p class="note">Four further articles hold AI Overview position 2. The ranking index reports 0 keywords on page one while this check found two articles at Google position 1; both are correct, because the index tracks a fixed sample of commercial terms and does not include article-title searches.</p>
+</div>
+</section>
+
+<section>
+<div class="wrap">
+<p class="eyebrow">Next step</p>
+<h2>Week 16 planning</h2>
+<p class="lead">Three pieces sit in design and three in draft. Book a slot to set the next four weeks of topics against the terms now starting to rank.</p>
+<a class="cta-btn" href="https://calendly.com/islandshq/content-agency-call">Book a call</a>
+<p class="asof">Prepared 21 December 2026 by Islands.</p>
+</div>
+</section>
+
+</body>
+</html>
