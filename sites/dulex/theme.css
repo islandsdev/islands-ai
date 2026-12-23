@@ -1,0 +1,9 @@
+/* Written by tools/assemble.py: the client's palette and type over the template tokens. */
+html:root {
+  --cream: #f6f4ef; --paper: #ffffff; --paper-2: #ffffff;
+  --ink: #14243b; --ink-soft: #4a5a70; --ink-mute: #4a5a70;
+  --pine: #1f4f8f; --pine-deep: #16396b;
+  --moss: #1f4f8f; --night: #16396b;
+  --hairline: rgba(20,36,59, 0.16); --rule: rgba(20,36,59, 0.85); --on-dark: #f4f3ef;
+  --font-display: "Fraunces", Georgia, serif; --font-body: "Inter", "Helvetica Neue", Arial, sans-serif;
+}
