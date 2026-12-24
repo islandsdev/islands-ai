@@ -22,6 +22,10 @@ function mirror(M, w, h, r) {
   const uv = glass.attributes.uv;
   for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) / w + 0.5, uv.getY(i) / h + 0.5);
   mk(glass, M.mirror, g, { p: [0, 0, -0.004], cast: false });
+  // the bevelled edge of the glass catches the light: a hairline just inside the frame
+  const rim = roundRect(new THREE.Shape(), 0, 0, w - 0.02, h - 0.02, Math.max(0.002, r - 0.01));
+  rim.holes.push(roundRect(new THREE.Path(), 0, 0, w - 0.026, h - 0.026, Math.max(0.002, r - 0.013)));
+  mk(new THREE.ShapeGeometry(rim, 24), M.mirrorEdge, g, { p: [0, 0, -0.003], cast: false, recv: false });
   return g;
 }
 
@@ -67,6 +71,15 @@ export function buildBathroom(M) {
   const terr = new THREE.Mesh(new THREE.PlaneGeometry(8, 18), M.terrace);
   terr.rotation.x = -Math.PI / 2; terr.position.set(lx - 4, -0.4, 1.0); g.add(terr);
 
+  // the wall opposite the vanity, which the mirrors show: a door in an oak frame and a framed print
+  const dx = 0.9, dw = 0.86, dh = 2.08;
+  mk(box(dw, dh, 0.04), M.door, g, { p: [dx, dh / 2, zf - 0.02] });
+  mk(box(dw + 0.1, 0.05, 0.03), M.sill, g, { p: [dx, dh + 0.025, zf - 0.015] });
+  for (const sx of [-1, 1]) mk(box(0.05, dh, 0.03), M.sill, g, { p: [dx + sx * (dw / 2 + 0.025), dh / 2, zf - 0.015] });
+  mk(cyl(0.008, 0.14, 12), M.frame, g, { p: [dx - dw / 2 + 0.07, 1.05, zf - 0.06] });
+  mk(box(0.62, 0.82, 0.03), M.frame, g, { p: [-1.0, 1.5, zf - 0.015] });
+  mk(box(0.54, 0.74, 0.004), M.sill, g, { p: [-1.0, 1.5, zf - 0.032] });
+
   // downlights
   for (const [x, z] of [[-0.6, 0.6], [0.8, 0.6], [0.1, 2.2]]) mk(cyl(0.045, 0.004, 24), M.downlight, g, { p: [x, hc - 0.002, z], cast: false, recv: false });
 
@@ -105,7 +118,7 @@ export function buildBathroom(M) {
     const two = L.sinks.length > 1;
     const mw = two ? Math.min(0.6, L.sinks[0].bayW - 0.04) : Math.min(0.76, L.W * 0.82), mh = 0.86;
     const my = L.H + 0.27 + mh / 2;
-    for (const s of L.sinks) { const m = mirror(M, mw, mh, 0.09); m.position.set(s.x, my, 0); fitted.add(m); }
+    for (const s of L.sinks) { const m = mirror(M, mw, mh, 0.09); m.position.set(s.x, my, 0.024); fitted.add(m); }   // the frame stands 24 mm off the wall
     const xs = two ? [L.sinks[0].x - mw / 2 - 0.14, (L.sinks[0].x + L.sinks[1].x) / 2, L.sinks[1].x + mw / 2 + 0.14] : [L.sinks[0].x - mw / 2 - 0.14, L.sinks[0].x + mw / 2 + 0.14];
     for (const x of xs) {
       if (two && Math.abs(x - (L.sinks[0].x + L.sinks[1].x) / 2) < 1e-6 && L.sinks[1].x - L.sinks[0].x - mw < 0.24) continue;   // no room between two mirrors

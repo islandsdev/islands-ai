@@ -86,20 +86,22 @@ function topGeometry(L, sinkKind) {
     shape.holes.push(h);
   }
   const g = new THREE.ExtrudeGeometry(shape, { depth: TOP_T - 2 * bt, bevelEnabled: true, bevelSize: bs, bevelThickness: bt, bevelSegments: 3, curveSegments: 18 });
+  // move the pattern off its mirror line (the stone texture repeats mirrored), so the middle of a top is not a reflection
+  const uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) + 0.43, uv.getY(i) + 0.61);
   g.rotateX(-Math.PI / 2);
   g.translate(0, L.yTop0 + bt, 0);
   return g;
 }
 
 /* A bowl hanging under the top, swept round its rounded-rectangle rim. */
-function bowlGeometry(b, yRim, outward) {
+function bowlGeometry(b, yRim, outward, uvOff = [0.43, 0.61]) {
   const R = Math.min(b.r, b.w / 2 - 0.001, b.d / 2 - 0.001);
   const path = rrPath(b.w + 2 * outward, b.d + 2 * outward, R + outward), loop = path.samples(0, path.P, 10);
   const drop = b.drop, k = 6, rb = Math.min(0.035, drop * 0.4), lean = 0.018;
   const prof = [[0, yRim], [-lean * 0.3, yRim - drop * 0.3], [-lean, yRim - drop + rb]];
   for (let i = 1; i <= k; i++) { const a = (Math.PI / 2) * i / k; prof.push([-lean - rb + rb * Math.cos(a), yRim - drop + rb - rb * Math.sin(a)]); }
-  const wall = sweep(loop, prof);
-  const floor = capFan(loop, -lean - rb, yRim - drop, true);
+  const wall = sweep(loop, prof, { uOff: uvOff[0] + 0.2, vOff: uvOff[1] });
+  const floor = capFan(loop, -lean - rb, yRim - drop, true, uvOff[0], uvOff[1]);
   return { wall, floor, floorY: yRim - drop };
 }
 
@@ -245,7 +247,7 @@ export function buildVanity(p, M) {
       drains.push([s.x, H, s.z]);
     } else {
       const mat = p.sink === 'integrated' ? M.stone : M.basin;
-      const bg = bowlGeometry(b, p.sink === 'integrated' ? yTop0 + 0.0002 : yTop0 - 0.0006, p.sink === 'integrated' ? 0 : 0.006);
+      const bg = bowlGeometry(b, p.sink === 'integrated' ? yTop0 + 0.0002 : yTop0 - 0.0006, p.sink === 'integrated' ? 0 : 0.006, [0.43 + s.x, 0.61 - s.z]);
       mk(bg.wall, mat, sinks, { p: [s.x, 0, s.z] });
       mk(bg.floor, mat, sinks, { p: [s.x, 0, s.z] });
       if (p.sink === 'integrated') mk(rbox(Math.min(0.16, b.w * 0.4), 0.003, 0.022, 0.001, { seg: 1 }), M.metal, sinks, { p: [s.x, bg.floorY + 0.0016, s.z - b.d / 2 + 0.05] });

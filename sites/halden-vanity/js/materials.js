@@ -53,7 +53,10 @@ export function makeMaterials(T) {
   M.ceiling = S({ color: 0xf7f5f1, roughness: 1 });
   M.frame = S({ color: 0x2a2826, metalness: 0.6, roughness: 0.45 });
   M.sill = S({ color: 0xe8e2d6, roughness: 0.6 });
-  M.mirror = S({ map: mirrorSheen(), roughness: 0.04, metalness: 0.2, envMapIntensity: 0.7 });
+  // a mirror reflects the room's own captured light (scene.environment), lifted by a faint sheen so it never reads as wall
+  M.mirror = S({ color: 0xe9eeef, metalness: 1, roughness: 0.02, emissiveMap: mirrorSheen(), emissive: new THREE.Color(0x2a2f30) });
+  M.mirrorEdge = B({ color: hdr(0xf4f7f7, 1.05), transparent: true, opacity: 0.85 });
+  M.door = S({ color: 0x8a6a4a, roughness: 0.55 });
   M.globe = B({ color: hdr(0xfff3e2, 1.6) });
   M.downlight = B({ color: hdr(0xfff6ea, 2.2) });
   M.outdoor = B({ map: T.outdoor, color: hdr(0xffffff, 2.2) });
@@ -71,10 +74,10 @@ function mirrorSheen() {
   const c = document.createElement('canvas'); c.width = 256; c.height = 512;
   const x = c.getContext('2d');
   const g = x.createLinearGradient(0, 0, 0, 512);
-  g.addColorStop(0, '#dfe4e4'); g.addColorStop(0.55, '#cfd6d7'); g.addColorStop(1, '#bfc7c8');
+  g.addColorStop(0, '#ffffff'); g.addColorStop(0.6, '#9aa2a3'); g.addColorStop(1, '#5c6364');
   x.fillStyle = g; x.fillRect(0, 0, 256, 512);
   const s = x.createLinearGradient(0, 512, 256, 0);
-  s.addColorStop(0.38, 'rgba(255,255,255,0)'); s.addColorStop(0.5, 'rgba(255,255,255,0.35)'); s.addColorStop(0.6, 'rgba(255,255,255,0)');
+  s.addColorStop(0.34, 'rgba(255,255,255,0)'); s.addColorStop(0.46, 'rgba(255,255,255,0.9)'); s.addColorStop(0.5, 'rgba(255,255,255,0.15)'); s.addColorStop(0.56, 'rgba(255,255,255,0.7)'); s.addColorStop(0.64, 'rgba(255,255,255,0)');
   x.fillStyle = s; x.fillRect(0, 0, 256, 512);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
   return t;

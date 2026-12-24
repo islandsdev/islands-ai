@@ -100,18 +100,30 @@ void main(){
 
 const STONE = /* glsl */`
 uniform vec3 cBase, cBase2, cVein, cVein2;
-uniform float veinScale, veinAmt, veinWidth, veinSharp, cloudAmt, dir, stretch, speck;
+uniform float veinScale, veinAmt, veinWidth, veinSharp, cloudAmt, dir, stretch, speck, crisp, capAmt;
+// A vein is where a noise field crosses its middle value. Each vein has a soft halo (veinWidth, veinSharp)
+// and, as crisp rises, a sharp core with anti-aliased edges, so close views stay sharp.
 void main(){
   vec2 p = vUv * 1.6 + 3.0;
   vec2 q = rot(dir) * p;
-  vec2 wq = q + 0.30 * vec2(fbm(q * 1.5 + 10.0, ivec2(0), 4, 60u), fbm(q * 1.5 + 30.0, ivec2(0), 4, 59u));
-  float n1 = fbm(vec2(wq.x * veinScale * stretch, wq.y * veinScale) + 5.0, ivec2(0), 5, 61u);
-  float v1 = 1.0 - abs(n1 * 2.0 - 1.0);
-  v1 = pow(smoothstep(1.0 - veinWidth, 1.0, v1), veinSharp);
-  float n2 = fbm(wq * veinScale * 2.3 + 50.0, ivec2(0), 4, 62u);
-  float v2 = pow(smoothstep(1.0 - veinWidth * 0.6, 1.0, 1.0 - abs(n2 * 2.0 - 1.0)), 2.0) * 0.55;
-  float cloud = fbm(wq * 1.2 + 80.0, ivec2(0), 4, 63u);
+  vec2 wq = q + 0.32 * vec2(fbm(q * 1.5 + 10.0, ivec2(0), 5, 60u), fbm(q * 1.5 + 30.0, ivec2(0), 5, 59u));
+  float n1 = fbm(vec2(wq.x * veinScale * stretch, wq.y * veinScale) + 5.0, ivec2(0), 7, 61u);
+  float d1 = abs(n1 * 2.0 - 1.0);
+  float halo = pow(1.0 - smoothstep(0.0, veinWidth, d1), veinSharp);
+  float cw = veinWidth * mix(0.16, 0.55, crisp), aa = max(fwidth(d1) * 1.2, 1e-4);
+  float core = 1.0 - smoothstep(cw - aa, cw + aa, d1);
+  float vary = clamp(fbm(wq * 3.0 + 40.0, ivec2(0), 4, 67u) * 1.5 - 0.1, 0.7, 1.0);   // a vein fades and strengthens along its length
+  float v1 = mix(halo, max(core * vary, halo * 0.35), crisp);
+  float n2 = fbm(wq * veinScale * 2.3 + 50.0, ivec2(0), 6, 62u);
+  float d2 = abs(n2 * 2.0 - 1.0), aa2 = max(fwidth(d2) * 1.2, 1e-4);
+  float v2 = mix(pow(1.0 - smoothstep(0.0, veinWidth * 0.6, d2), 2.0) * 0.55, (1.0 - smoothstep(cw * 0.5 - aa2, cw * 0.5 + aa2, d2)) * 0.6, crisp);
+  // fine capillary veins
+  float n3 = fbm(wq * veinScale * 5.5 + 20.0, ivec2(0), 6, 65u);
+  float d3 = abs(n3 * 2.0 - 1.0), aa3 = max(fwidth(d3) * 1.2, 1e-4);
+  float cap = (1.0 - smoothstep(0.012 - aa3, 0.012 + aa3, d3)) * smoothstep(0.35, 0.7, fbm(wq * 2.0 + 90.0, ivec2(0), 3, 66u));
+  float cloud = fbm(wq * 1.2 + 80.0, ivec2(0), 5, 63u);
   vec3 col = mix(cBase, cBase2, smoothstep(0.3, 0.75, cloud) * cloudAmt);
+  col = mix(col, cVein2, clamp(cap * capAmt, 0.0, 1.0));
   col = mix(col, cVein2, clamp(v2 * veinAmt, 0.0, 1.0));
   col = mix(col, cVein, clamp(v1 * veinAmt, 0.0, 1.0));
   col *= 1.0 - speck * 0.5 + speck * vn(p * 700.0, ivec2(0), 64u);
@@ -186,10 +198,10 @@ export const METALS = {
 };
 
 export const STONES = {
-  quartz:  { name: 'White Quartz',    cBase: '#f1efea', cBase2: '#e9e6e0', cVein: '#d9d5cd', cVein2: '#e2ded7', veinScale: 2.0, veinAmt: 0.25, veinWidth: 0.05, veinSharp: 2.0, cloudAmt: 0.5, dir: 0.4, stretch: 0.5, speck: 0.08, rough: 0.34 },
-  carrara: { name: 'Carrara',         cBase: '#eeede9', cBase2: '#dedcd8', cVein: '#8d9196', cVein2: '#c3c5c7', veinScale: 2.4, veinAmt: 0.6, veinWidth: 0.16, veinSharp: 1.0, cloudAmt: 1.0, dir: 0.55, stretch: 0.55, speck: 0.03, rough: 0.28 },
-  nero:    { name: 'Nero Marquina',   cBase: '#121212', cBase2: '#1e1d1c', cVein: '#e6e2da', cVein2: '#6f6b66', veinScale: 2.6, veinAmt: 0.85, veinWidth: 0.09, veinSharp: 1.5, cloudAmt: 0.6, dir: 0.6, stretch: 0.6, speck: 0.02, rough: 0.12 },
-  viola:   { name: 'Calacatta Viola', cBase: '#f0ebe4', cBase2: '#e4dbd4', cVein: '#5e2234', cVein2: '#9c7480', veinScale: 1.8, veinAmt: 0.95, veinWidth: 0.2, veinSharp: 1.1, cloudAmt: 0.5, dir: 0.9, stretch: 0.55, speck: 0.03, rough: 0.26 }
+  quartz:  { name: 'White Quartz',    cBase: '#f1efea', cBase2: '#e9e6e0', cVein: '#d9d5cd', cVein2: '#e2ded7', veinScale: 2.0, veinAmt: 0.25, veinWidth: 0.05, veinSharp: 2.0, cloudAmt: 0.5, dir: 0.4, stretch: 0.5, speck: 0.08, crisp: 0, capAmt: 0.08, rough: 0.34 },
+  carrara: { name: 'Carrara',         cBase: '#eeede9', cBase2: '#dedcd8', cVein: '#8d9196', cVein2: '#c3c5c7', veinScale: 2.4, veinAmt: 0.6, veinWidth: 0.16, veinSharp: 1.0, cloudAmt: 1.0, dir: 0.55, stretch: 0.55, speck: 0.03, crisp: 0.35, capAmt: 0.3, rough: 0.28 },
+  nero:    { name: 'Nero Marquina',   cBase: '#121212', cBase2: '#1e1d1c', cVein: '#e6e2da', cVein2: '#6f6b66', veinScale: 2.6, veinAmt: 0.85, veinWidth: 0.09, veinSharp: 1.5, cloudAmt: 0.6, dir: 0.6, stretch: 0.6, speck: 0.02, crisp: 0.6, capAmt: 0.35, rough: 0.12 },
+  viola:   { name: 'Calacatta Viola', cBase: '#f2eee8', cBase2: '#e6ded7', cVein: '#5a1f31', cVein2: '#a07d88', veinScale: 1.8, veinAmt: 0.97, veinWidth: 0.16, veinSharp: 2.0, cloudAmt: 0.45, dir: 0.9, stretch: 0.55, speck: 0.025, crisp: 0.85, capAmt: 0.4, rough: 0.26 }
 };
 
 const lin = (hex) => new THREE.Color(hex);
@@ -204,6 +216,9 @@ export class TextureLab {
     this.scene.add(this.quad);
     this.aniso = Math.min(8, renderer.capabilities.getMaxAnisotropy());
     this.big = renderer.capabilities.maxTextureSize >= 4096;
+    // a sharp stone close up needs a large texture; phones and small GPUs keep 2048
+    const lowMem = typeof navigator !== 'undefined' && ((navigator.deviceMemory && navigator.deviceMemory < 6) || /iPhone|iPad|Android/.test(navigator.userAgent || ''));
+    this.huge = renderer.capabilities.maxTextureSize >= 8192 && !lowMem;
   }
   target(w, h, { srgb = false, wrap = THREE.RepeatWrapping, repeat = [1, 1] } = {}) {
     const rt = new THREE.WebGLRenderTarget(w, h, {
@@ -234,7 +249,8 @@ export class TextureLab {
   init() {
     const T = this.T = {};
     this.woodRT = this.target(this.big ? 2048 : 1024, 1024, { srgb: true, wrap: THREE.MirroredRepeatWrapping, repeat: [1 / 1.6, 1 / 0.6] });
-    this.stoneRT = this.target(this.big ? 2048 : 1024, this.big ? 2048 : 1024, { srgb: true, wrap: THREE.MirroredRepeatWrapping, repeat: [1 / 1.8, 1 / 1.8] });
+    const sr = this.huge ? 4096 : (this.big ? 2048 : 1024);
+    this.stoneRT = this.target(sr, sr, { srgb: true, wrap: THREE.MirroredRepeatWrapping, repeat: [1 / 1.8, 1 / 1.8] });
     T.wood = this.woodRT.texture; T.stone = this.stoneRT.texture;
     T.woodN = this.normal(512, H_WOOD, [1.5, 5.0], [1 / 0.25, 1 / 0.125], 3);
     T.brushN = this.normal(1024, H_BRUSH, [0.6, 7.0], [1 / 0.12, 1 / 0.06], 5);
@@ -263,7 +279,7 @@ export class TextureLab {
     this.bake(this.stoneRT, STONE, {
       cBase: lin(s.cBase), cBase2: lin(s.cBase2), cVein: lin(s.cVein), cVein2: lin(s.cVein2),
       veinScale: s.veinScale, veinAmt: s.veinAmt, veinWidth: s.veinWidth, veinSharp: s.veinSharp,
-      cloudAmt: s.cloudAmt, dir: s.dir, stretch: s.stretch, speck: s.speck, uSeed: 6
+      cloudAmt: s.cloudAmt, dir: s.dir, stretch: s.stretch, speck: s.speck, crisp: s.crisp, capAmt: s.capAmt, uSeed: 6
     });
   }
 }

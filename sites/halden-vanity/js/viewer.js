@@ -378,7 +378,8 @@ export function createViewer({ canvas, stage: stageEl, labels: labelsEl, initial
       // each name starts on its own side and changes over only when its part is well past the middle
       if (!L.side) L.side = L.part.userData.side;
       const want = L.ax < midX ? 'l' : 'r';
-      if (want !== L.side && Math.abs(L.ax - midX) > 0.12 * cw) L.side = want;
+      // a narrow stage keeps the two columns strictly to their halves, so no leader can cross to the other column
+      if (want !== L.side && (narrow || Math.abs(L.ax - midX) > 0.12 * cw)) L.side = want;
       // outward from the part (or from all the parts, on a narrow stage), pulled back inside the stage
       L.x = L.side === 'r' ? Math.max(pad, Math.min(Math.max(L.ax + gap, edgeR + 4), cw - (narrow ? 6 : 10) - L.w)) : Math.max(Math.min(L.ax - gap, edgeL - 4) - L.w, pad);
       L.y = L.ay;
@@ -409,6 +410,7 @@ export function createViewer({ canvas, stage: stageEl, labels: labelsEl, initial
         for (const D of act) if (onDot(L, D)) { L.y = D.ay - bh / 2 - 4; again = true; }   // on the way back up, step above it
       }
     }
+    untangle(act, bh, (L, side) => (side === 'r' ? Math.max(pad, Math.min(Math.max(L.ax + gap, narrow ? edgeR + 4 : -Infinity), cw - (narrow ? 6 : 10) - L.w)) : Math.max(Math.min(L.ax - gap, narrow ? edgeL - 4 : Infinity) - L.w, pad)), sp, top, bot);
     const op = Math.min(1, (explodeNow - 0.6) / 0.3).toFixed(2);
     for (const L of act) {
       const s = L.el.style;
@@ -421,6 +423,66 @@ export function createViewer({ canvas, stage: stageEl, labels: labelsEl, initial
       const ex = bx > 0 ? bx : (bx + L.w < 0 ? bx + L.w : 0);
       L.line.style.width = Math.hypot(ex, by).toFixed(1) + 'px';
       L.line.style.transform = `rotate(${Math.atan2(by, ex).toFixed(4)}rad)`;
+    }
+  }
+
+  /* Leaders must never cross each other or run through another name. Names on the same side may trade places
+     (their heights only, so the column stays where it is); a trade is kept only when it leaves fewer such faults
+     and no two names on top of each other. */
+  const leaderEnd = (L) => [L.x > L.ax ? L.x : (L.x + L.w < L.ax ? L.x + L.w : L.ax), L.y];
+  function segsCross(a, b, c, d) {
+    const o = (p, q, r) => (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]);
+    const d1 = o(c, d, a), d2 = o(c, d, b), d3 = o(a, b, c), d4 = o(a, b, d);
+    return ((d1 > 1e-6 && d2 < -1e-6) || (d1 < -1e-6 && d2 > 1e-6)) && ((d3 > 1e-6 && d4 < -1e-6) || (d3 < -1e-6 && d4 > 1e-6));
+  }
+  function segHitsBox(a, b, B, bh) {   // does the segment a-b pass through B's name (shrunk by a pixel)?
+    const x0 = B.x + 1, x1 = B.x + B.w - 1, y0 = B.y - bh / 2 + 1, y1 = B.y + bh / 2 - 1;
+    const inside = (p) => p[0] > x0 && p[0] < x1 && p[1] > y0 && p[1] < y1;
+    if (inside(a) || inside(b)) return true;
+    const c = [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
+    for (let i = 0; i < 4; i++) if (segsCross(a, b, c[i], c[(i + 1) % 4])) return true;
+    return false;
+  }
+  function faults(act, bh) {
+    let n = 0;
+    for (let i = 0; i < act.length; i++) {
+      const P = act[i], pa = [P.ax, P.ay], pe = leaderEnd(P);
+      for (let j = 0; j < act.length; j++) {
+        if (i === j) continue;
+        const Q = act[j];
+        if (j > i && segsCross(pa, pe, [Q.ax, Q.ay], leaderEnd(Q))) n++;
+        if (segHitsBox(pa, pe, Q, bh)) n++;
+        if (Q.ax > P.x - 2 && Q.ax < P.x + P.w + 2 && Q.ay > P.y - bh / 2 - 2 && Q.ay < P.y + bh / 2 + 2) n++;   // a name over another's dot
+      }
+    }
+    return n;
+  }
+  const stacked = (act, bh) => act.some((p, i) => act.some((q, j) => j > i && p.x < q.x + q.w + 2 && q.x < p.x + p.w + 2 && Math.abs(p.y - q.y) < bh + 1));
+  function untangle(act, bh, xFor, sp, top, bot) {
+    let now = faults(act, bh);
+    const keep = (undo) => { const f = faults(act, bh); if (f < now && !stacked(act, bh)) { now = f; return true; } undo(); return false; };
+    for (let round = 0; now > 0 && round < 12; round++) {
+      let better = false;
+      // first, names on the same side trade heights
+      for (let i = 0; i < act.length; i++) for (let j = i + 1; j < act.length; j++) {
+        const P = act[i], Q = act[j];
+        if (P.side !== Q.side) continue;
+        [P.y, Q.y] = [Q.y, P.y];
+        if (keep(() => { [P.y, Q.y] = [Q.y, P.y]; })) better = true;
+      }
+      // then a name may move a step up or down, or go to the other side of its dot
+      for (const L of act) {
+        if (now === 0) break;
+        const y0 = L.y, x0 = L.x, s0 = L.side;
+        for (const dy of [sp, -sp, 2 * sp, -2 * sp]) {
+          const y = y0 + dy; if (y < top || y > bot) continue;
+          L.y = y; if (keep(() => { L.y = y0; })) { better = true; break; }
+        }
+        if (L.y !== y0 || !now) continue;
+        L.side = s0 === 'r' ? 'l' : 'r'; L.x = xFor(L, L.side);
+        if (keep(() => { L.side = s0; L.x = x0; })) better = true;
+      }
+      if (!better) break;
     }
   }
 
