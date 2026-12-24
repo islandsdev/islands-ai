@@ -1,0 +1,202 @@
+/* The configurator: one screen, laid out as an app. Tokens and base styles come from site.css.
+   Small screens stack the model over the options; wide screens put the options in a column on the right. */
+
+body.cfg-page{overflow:hidden}
+.cfg{position:fixed;inset:0;display:grid;grid-template-rows:var(--ribbon) 56px minmax(0,42%) minmax(0,1fr);background:var(--ground)}
+.cfg .ribbon{grid-column:1 / -1}
+
+/* ---------- top bar: back, title, total ---------- */
+.cfg-top{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:6px;padding:0 12px 0 6px;border-bottom:1px solid var(--line)}
+.cfg-back{justify-self:start;display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 14px 0 10px;border-radius:2px;color:var(--ink);
+  font-size:.75rem;font-weight:500;letter-spacing:.14em;text-transform:uppercase;text-decoration:none;transition:background-color .2s var(--ease)}
+.cfg-back .ic{width:20px;height:20px;transition:transform .3s var(--ease)}
+.cfg-back:hover{background:var(--surface)}
+.cfg-back:hover .ic{transform:translateX(-3px)}
+.cfg-back:active .ic{transform:translateX(-5px)}
+.cfg-title{display:flex;align-items:center;font-size:.9375rem;font-weight:500;line-height:1;letter-spacing:.005em;white-space:nowrap}
+.cfg-title .wordmark{font-size:.875rem;letter-spacing:.28em}
+.cfg-title .wordmark .mark{width:18px;height:18px}
+.cfg-title small{display:none;margin-left:8px;font-size:.8125rem;font-weight:400;color:var(--muted)}
+
+/* the total: it rolls digit by digit, its label briefly shows how far it just moved, and it opens into its breakdown */
+.cfg-price{position:relative;justify-self:end;display:flex;align-items:center}
+.cfg-total{display:grid;grid-template-columns:auto auto;grid-template-areas:"lab ic" "num ic";align-items:center;justify-items:end;column-gap:7px;padding:5px 6px 5px 10px;border-radius:2px;transition:background-color .2s var(--ease)}
+.cfg-total:hover{background:var(--surface)}
+.cfg-total .lab{grid-area:lab;font-size:.6875rem;font-weight:500;line-height:1;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.cfg-total .ic{grid-area:ic;width:14px;height:14px;color:var(--muted);transition:transform .3s var(--ease)}
+.cfg-total[aria-expanded="true"] .ic{transform:rotate(180deg)}
+.cfg-total .lab s{text-decoration-thickness:1px}
+.odo{grid-area:num;display:inline-flex;height:1.2em;overflow:hidden;font-size:1.25rem;font-weight:500;line-height:1.2;letter-spacing:-.005em;font-variant-numeric:lining-nums tabular-nums}
+.odo>span{display:block;height:1.2em}
+.odo .col{overflow:hidden;text-align:center}
+.odo .strip{display:block;transition:transform .75s cubic-bezier(.2,.82,.22,1)}
+.odo .strip span{display:block;height:1.2em}
+.odo>:nth-child(4) .strip{transition-delay:.06s}
+.odo>:nth-child(2) .strip{transition-delay:.12s}
+.cfg-total .lab{transition:opacity .3s ease}
+.cfg-delta{position:absolute;right:27px;top:5px;font-size:.6875rem;font-weight:500;line-height:1;letter-spacing:.04em;font-variant-numeric:tabular-nums;color:var(--brass-ink);white-space:nowrap;pointer-events:none;
+  opacity:0;transform:translateY(5px);transition:opacity .35s ease,transform .45s var(--ease)}
+.cfg-price.moved .cfg-delta{opacity:1;transform:none}
+.cfg-price.moved .lab{opacity:0}
+.cfg-receipt{position:absolute;z-index:6;top:calc(var(--ribbon) + 62px);right:10px;width:min(360px,calc(100% - 20px));max-height:calc(100% - var(--ribbon) - 78px);overflow:auto;padding:18px 18px 14px;
+  background:var(--ground);border-radius:2px;box-shadow:0 0 0 1px rgba(20,34,28,.08),0 16px 40px -10px rgba(20,34,28,.32)}
+.cfg-receipt[hidden]{display:none}
+.rcpt-title{margin-bottom:6px;font-weight:500}
+.fine{font-size:.8125rem;line-height:1.5;color:var(--muted)}
+.cfg-receipt .fine{margin-top:10px}
+.rcpt div{display:grid;grid-template-columns:84px minmax(0,1fr) auto;column-gap:10px;align-items:baseline;padding:8px 0;border-bottom:1px solid var(--line)}
+.rcpt dt{font-size:.8125rem;line-height:1.5;color:var(--muted)}
+.rcpt dd{font-size:.875rem;line-height:1.4}
+.rcpt small{display:block;font-size:.75rem;color:var(--muted)}
+.rcpt .amt{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.rcpt .amt[data-amt="0"]{color:var(--muted)}
+.rcpt .tot{align-items:center;padding:13px 0 2px;border-bottom:0}
+.rcpt .tot dt{grid-column:1 / 3;font-size:.875rem;font-weight:500;color:var(--ink)}
+.rcpt .tot .amt{font-size:1.5rem;font-weight:500;letter-spacing:-.01em}
+.still *,.still *::before,.still *::after{transition:none!important}
+
+/* ---------- the model ---------- */
+.cfg-stage{position:relative;min-height:0;overflow:hidden;background:var(--surface)}
+.cfg-stage[data-view="technical"]{background:var(--ground)}
+#gl{position:absolute;inset:0;display:block;width:100%;height:100%;touch-action:none;outline:none;opacity:0;transition:opacity .5s}
+.cfg-stage.ready #gl{opacity:1}
+#labels{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.dim,.part{position:absolute;left:0;top:0;white-space:nowrap;will-change:transform}
+.dim{translate:-50% -50%;padding:5px 8px;background:var(--ground);color:var(--accent);font-size:.6875rem;font-weight:500;line-height:1;letter-spacing:.03em;font-variant-numeric:tabular-nums}
+/* The names of the parts in the exploded view. The viewer places each one: a dot on the part, a leader, the name. */
+.part{color:var(--ink)}
+.part .pd{position:absolute;left:-3px;top:-3px;width:6px;height:6px;background:var(--accent);box-shadow:0 0 0 1.5px var(--ground)}
+.part .pl{position:absolute;left:0;top:-.5px;height:1px;background:var(--accent);box-shadow:0 0 0 .5px rgba(252,252,250,.8);transform-origin:0 50%}
+.part .pt{position:absolute;left:0;top:0;height:22px;padding:0 7px;background:var(--ground);box-shadow:0 0 0 1px rgba(20,22,20,.08);font-size:.6875rem;font-weight:500;line-height:22px;letter-spacing:.03em}
+.cfg-load{position:absolute;inset:0;display:grid;place-content:center;gap:14px;text-align:center;font-size:.875rem;color:var(--soft)}
+.cfg-load i{position:relative;display:block;width:150px;height:1px;margin:0 auto;overflow:hidden;background:var(--line-strong)}
+.cfg-load i::after{content:"";position:absolute;inset:0;width:40%;background:var(--accent);animation:run 1.3s ease-in-out infinite}
+@keyframes run{from{transform:translateX(-110%)}to{transform:translateX(260%)}}
+.cfg-stage.ready .cfg-load,.cfg-stage.failed .cfg-load{display:none}
+.cfg-fail{display:none;position:absolute;inset:0}
+.cfg-stage.failed .cfg-fail{display:block}
+.cfg-fail img{width:100%;height:100%;object-fit:cover}
+.cfg-fail p{position:absolute;left:12px;right:12px;bottom:12px;padding:10px 12px;background:var(--ground);font-size:.8125rem;line-height:1.4}
+.cfg-views{position:absolute;left:10px;top:10px;display:flex;padding:2px;background:var(--ground);border:1px solid var(--line);border-radius:2px}
+.cfg-views button,.cfg-tool{height:32px;padding:0 11px;border-radius:1px;font-size:.6875rem;font-weight:500;line-height:1;letter-spacing:.1em;text-transform:uppercase;color:var(--soft);transition:background-color .2s var(--ease),color .2s var(--ease)}
+.cfg-views button[aria-pressed="true"]{background:var(--ink);color:var(--ground)}
+.cfg-tool{position:absolute;right:10px;top:10px;height:38px;padding:0 13px;background:var(--ground);border:1px solid var(--line);border-radius:2px}
+.cfg-tool[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:var(--ground)}
+.cfg-stage.failed .cfg-views,.cfg-stage.failed .cfg-tool,.cfg-stage.failed .cfg-hint,.cfg-stage:not(.ready) .cfg-hint{display:none}
+.cfg-stage[data-view="technical"] .cfg-tool,.cfg-stage[data-view="technical"] .cfg-hint,.cfg-stage[data-view="exploded"] .cfg-tool,.cfg-stage[data-view="exploded"] .cfg-hint{display:none}
+.cfg-hint{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);padding:7px 12px;border-radius:2px;background:rgba(252,252,250,.88);font-size:.75rem;line-height:1;color:var(--soft);white-space:nowrap;pointer-events:none;transition:opacity .5s}
+.cfg-hint.gone{opacity:0}
+/* The exploded view's slider: how far apart the parts stand. It takes the hint's place. */
+.cfg-sep{display:none;position:absolute;left:50%;bottom:10px;transform:translateX(-50%);align-items:center;gap:12px;width:min(340px,calc(100% - 20px));height:40px;padding:0 12px;background:var(--ground);border:1px solid var(--line);border-radius:2px}
+.cfg-stage.ready[data-view="exploded"] .cfg-sep{display:flex}
+.cfg-sep label,.cfg-sep output{font-size:.6875rem;font-weight:500;line-height:1;letter-spacing:.1em;text-transform:uppercase;color:var(--soft)}
+.cfg-sep output{min-width:2.9em;text-align:right;letter-spacing:.03em;color:var(--ink);font-variant-numeric:tabular-nums}
+.cfg-sep input{flex:1;min-width:0}
+/* A phone on its side has a short stage: the slider sits under the view switch, as wide as it is, and the
+   parts take the rest (viewer.js sets data-low). */
+.cfg-stage[data-low] .cfg-sep{left:10px;transform:none;width:320px}
+/* Four views fill the top of a phone's stage, so Open drawers moves to the bottom corner and the hint to the other one. */
+@media (max-width:519px){.cfg-tool{top:auto;bottom:10px}.cfg-hint{left:10px;transform:none}.part .pd{left:-2.5px;top:-2.5px;width:5px;height:5px}}
+@media (max-width:359px){.cfg-views button{padding:0 6px;letter-spacing:.04em}.cfg-tool{padding:0 7px;letter-spacing:.04em}.cfg-sep{gap:8px;padding:0 8px}.cfg-sep label,.cfg-sep output{letter-spacing:.04em}}
+
+/* ---------- the options ---------- */
+.cfg-panel{display:grid;grid-template-rows:auto minmax(0,1fr) auto;min-height:0;border-top:1px solid var(--line)}
+.cfg-steps{display:flex;justify-content:space-between;gap:0;overflow-x:auto;padding:0 6px;border-bottom:1px solid var(--line);scrollbar-width:none}
+.cfg-steps::-webkit-scrollbar{display:none}
+.cfg-steps button{flex:0 0 auto;padding:14px 6px 12px;border-bottom:2px solid transparent;font-size:.8125rem;line-height:1;color:var(--muted);transition:color .2s var(--ease)}
+@media (min-width:420px){.cfg-steps button{padding-left:8px;padding-right:8px;font-size:.875rem}}
+.cfg-steps button:hover{color:var(--ink)}
+.cfg-steps button[aria-current="step"]{border-bottom-color:var(--ink);color:var(--ink);font-weight:500}
+.cfg-body{min-height:0;overflow-y:auto;padding:18px 16px 18px;scrollbar-width:thin;scrollbar-color:var(--line-strong) transparent}
+.cfg-body h2{margin-bottom:3px;font-size:1.375rem;font-weight:400;line-height:1.15;letter-spacing:-.012em}
+.cfg-body .sub{margin-bottom:14px;font-size:.875rem;line-height:1.45;color:var(--muted)}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.opts.rows{grid-template-columns:1fr}
+.opt{display:flex;align-items:center;gap:11px;min-height:56px;padding:8px 10px;border:1px solid var(--line);border-radius:2px;background:var(--ground);text-align:left;transition:border-color .2s var(--ease),background-color .2s var(--ease)}
+.opt:hover{border-color:var(--line-strong)}
+.opt[aria-pressed="true"]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink);background:var(--surface)}
+.opt[disabled]{opacity:.4;cursor:default}
+.opt .sw{position:relative;flex:0 0 38px;height:38px;border-radius:2px;background-size:cover;background-position:center;box-shadow:inset 0 0 0 1px rgba(20,22,20,.14)}
+.opt .t{flex:1 1 auto;min-width:0}
+.opt b{display:block;font-size:.875rem;font-weight:500;line-height:1.25}
+.opt .t>span{display:block;margin-top:2px;font-size:.75rem;line-height:1.35;color:var(--muted)}
+.opt .t>.pr{margin-top:3px;color:var(--ink);font-variant-numeric:tabular-nums}
+.opt .t>.pr[data-amt="0"]{color:var(--muted)}
+.opt .t>.note{display:none}
+.opt .end{flex:0 0 auto;padding-left:10px;font-size:1.0625rem;font-weight:500;white-space:nowrap;font-variant-numeric:tabular-nums}
+.opt .end.by{font-size:.75rem;font-weight:400;color:var(--muted)}
+.opt .end .was{font-size:.875rem}
+.custom{margin-top:6px;padding:4px 2px 0}
+.sl{display:grid;grid-template-columns:52px minmax(0,1fr) 124px;align-items:center;gap:10px;padding:5px 0}
+.sl label{font-size:.8125rem;color:var(--muted)}
+.sl output{font-size:.8125rem;line-height:1;text-align:right;font-variant-numeric:tabular-nums}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:30px;background:none;touch-action:pan-y}
+input[type=range]::-webkit-slider-runnable-track{height:2px;background:var(--line-strong)}
+input[type=range]::-moz-range-track{height:2px;background:var(--line-strong)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;margin-top:-10px;border-radius:50%;background:var(--ground);border:2px solid var(--ink)}
+input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;background:var(--ground);border:2px solid var(--ink)}
+.grp{margin-bottom:16px}
+.grp h3{margin-bottom:8px;font-size:.8125rem;font-weight:500;line-height:1.3;letter-spacing:0;color:var(--soft)}
+.grp .hintline{margin-top:6px;font-size:.75rem;line-height:1.4;color:var(--muted)}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;border:1px solid var(--line);border-radius:2px;overflow:hidden}
+.seg button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:56px;padding:7px 4px;border-left:1px solid var(--line);background:var(--ground);font-size:.875rem;line-height:1.15;color:var(--soft);transition:background-color .2s var(--ease),color .2s var(--ease)}
+.seg button b{font-weight:400}
+.seg .pr{font-size:.75rem;line-height:1.1;color:var(--ink);font-variant-numeric:tabular-nums}
+.seg .pr[data-amt="0"]{color:var(--muted)}
+.seg button:first-child{border-left:0}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--ground)}
+.seg button[aria-pressed="true"] .pr{color:#c9cbc7}
+.seg button[disabled]{opacity:.4;cursor:default}
+.cfg-body .rcpt{border-top:1px solid var(--line)}
+.cfg-body .after{margin:8px 0 16px}
+.next{display:grid;gap:6px;margin-bottom:18px;padding:14px 16px;background:var(--surface);counter-reset:n;font-size:.875rem;line-height:1.45;color:var(--soft)}
+.next li{display:grid;grid-template-columns:1.4rem minmax(0,1fr);counter-increment:n}
+.next li::before{content:counter(n);color:var(--muted);font-variant-numeric:tabular-nums}
+#buildtext{display:block;width:100%;height:136px;margin-top:6px;padding:10px 12px;resize:none;border:1px solid var(--line);border-radius:2px;background:var(--ground);font:400 .8125rem/1.55 var(--sans);color:var(--soft)}
+.send{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.send .btn{flex:1 1 auto}
+.send-note{margin-top:10px;font-size:.8125rem;line-height:1.5;color:var(--muted)}
+.reset{margin-top:14px;padding:6px 0;font-size:.8125rem;line-height:1;color:var(--muted);text-decoration:underline;text-underline-offset:.22em}
+.cfg-nav{display:flex;gap:8px;padding:10px 16px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:var(--ground)}
+.cfg-nav .btn{min-height:46px}
+.cfg-nav #cfg-next{flex:1}
+.cfg-nav [hidden]{display:none}
+/* Reserve: a demo, so it opens a note instead of a checkout. */
+.reserve{width:min(460px,calc(100vw - 24px));max-height:calc(100dvh - 24px);margin:auto;padding:0;border:0;border-radius:2px;background:var(--ground);color:var(--ink);box-shadow:0 24px 60px -16px rgba(20,24,26,.45)}
+.reserve::backdrop{background:rgba(23,24,24,.42)}
+.reserve-in{display:grid;gap:12px;padding:26px 24px 22px}
+.reserve-kicker{font-size:.6875rem;font-weight:500;letter-spacing:.14em;text-transform:uppercase;color:var(--brass-ink)}
+.reserve h2{font-size:1.625rem;font-weight:400;line-height:1.15;letter-spacing:-.012em}
+.reserve p{font-size:.9375rem;line-height:1.55;color:var(--soft)}
+.reserve-sum{margin:4px 0 2px;border-top:1px solid var(--line)}
+.reserve-sum div{display:flex;justify-content:space-between;gap:16px;padding:9px 0;border-bottom:1px solid var(--line);font-size:.875rem}
+.reserve-sum dt{color:var(--muted)}
+.reserve-sum dd{font-weight:500;font-variant-numeric:tabular-nums;text-align:right;overflow-wrap:anywhere}
+.reserve-act{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.reserve-act .btn{flex:1 1 180px}
+.reserve .fine a{display:inline-flex;align-items:center;gap:6px;color:var(--ink)}
+.reserve .fine .ic{width:14px;height:14px}
+@media (prefers-reduced-motion:no-preference){.reserve[open]{animation:pop .28s var(--ease)}@keyframes pop{from{opacity:0;transform:translateY(8px)}}}
+
+@media (min-width:980px){
+  .cfg{grid-template-columns:minmax(0,1fr) 440px;grid-template-rows:var(--ribbon) 64px minmax(0,1fr)}
+  .cfg-top{grid-column:1 / -1;padding:0 22px 0 14px}
+  .cfg-title{font-size:1rem}
+  .cfg-title small{display:inline}
+  .odo{font-size:1.375rem}
+  .cfg-panel{border-top:0;border-left:1px solid var(--line)}
+  .cfg-steps{justify-content:space-between;padding:6px 20px 0}
+  .cfg-steps button{padding-left:6px;padding-right:6px}
+  .cfg-body{padding:28px 28px 24px}
+  .cfg-body h2{font-size:1.75rem}
+  .opt .t>.note{display:block}
+  .opt .tag{display:none}
+  .cfg-receipt{top:calc(var(--ribbon) + 72px);right:22px}
+  .cfg-title .wordmark{font-size:.9375rem}
+  .cfg-nav{padding:14px 28px 18px}
+  .cfg-views{left:18px;top:18px}
+  .cfg-tool{right:18px;top:18px}
+  .cfg-hint,.cfg-sep{bottom:18px}
+  .cfg-stage[data-low] .cfg-sep{left:18px}
+  .dim,.part .pt{font-size:.75rem}
+}
