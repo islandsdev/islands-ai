@@ -1,0 +1,24 @@
+name: add-posthog
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: write
+concurrency:
+  group: add-posthog
+  cancel-in-progress: false
+jobs:
+  inject:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 .github/inject_posthog.py .
+      - run: |
+          if [ -n "$(git status --porcelain)" ]; then
+            git config user.name "islands-bot"
+            git config user.email "islands-bot@users.noreply.github.com"
+            git add -A
+            git commit -m "add PostHog tag to new pages"
+            git pull --rebase origin main
+            git push
+          fi
