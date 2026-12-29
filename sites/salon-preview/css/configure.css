@@ -201,3 +201,10 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
 .specs dd b{font-weight:600}
 .specs .fine{margin-top:14px}
 @media (max-width:420px){.specs dl div{grid-template-columns:1fr;gap:2px}}
+
+.dim.inner{background:rgba(252,252,250,.94);color:var(--ink);border:1px solid var(--line)}
+.specs table{width:100%;border-collapse:collapse;margin-top:4px;font-size:.8125rem}
+.specs td{padding:5px 0;border-top:1px solid var(--line);vertical-align:top}
+.specs td:last-child{text-align:right;font-variant-numeric:tabular-nums}
+.specs tr.on td{font-weight:600;color:var(--ink)}
+.specs h4{margin:16px 0 4px;font-size:.6875rem;font-weight:500;letter-spacing:.1em;text-transform:uppercase;color:var(--soft)}

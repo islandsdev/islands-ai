@@ -209,6 +209,7 @@ export function buildSalon(p, M) {
 
   // --- display niche ---
   const info = { niche: null, lights: [] };
+  let gaps = [];   // clear heights inside the niche, [from, to] in metres, for the drawing view
   if (hasNiche) {
     // Apart, the niche is seen through the opening in the front staves, which stand in front of it. Its name is
     // tied half way up a side wall, well clear of the opening's edge, or failing both walls to the middle.
@@ -226,6 +227,7 @@ export function buildSalon(p, M) {
     const leds = [yN1, ...shelves.map(y => y - 0.006)];
     if (p.led) for (const y of leds) mk(box(w - 0.05, 0.003, 0.008), M.led, niche, { p: [0, y - 0.0016, zf - 0.022], cast: false, recv: false, noEdge: true });
     const levels = [yN0, ...shelves, yN1];
+    gaps = levels.slice(1).map((y, i) => [levels[i], y - (i < shelves.length ? 0.006 : 0)]);
     info.niche = { x0: -nicheHalf + t, x1: nicheHalf - t, z0: zb + t, z1: zf, levels, group: niche };
     info.lights = [[0, yN1 - 0.035, zf - 0.08], [0, shelves[0] - 0.04, zf - 0.08]];
   }
@@ -327,9 +329,12 @@ export function buildSalon(p, M) {
   // Inside sizes for the specs note (metres). Niche levels for one and for two shelves, whichever is chosen.
   const nicheLevels = (fr) => { const h = yN1 - yN0, ys = fr.map(f => yN0 + h * f), edges = [yN0, ...ys, yN1]; return edges.slice(1).map((y, i) => y - edges[i] - (i < ys.length ? 0.006 : 0)); };
   const dbw = fw - 0.030 - 0.022, dbd = Math.min(D - 0.13, 0.44) - 0.011;
+  const drawerFor = (n) => ({ n, w: (2 * a - gap * (n + 1)) / n - 0.052, d: dbd, h: BOX_H - FLOOR });
   const specs = {
-    model: linear ? 'linear' : 'curved', worktop: H, overall: yR + 0.005, top: oakTop ? 'oak' : 'stone',
+    model: linear ? 'linear' : 'curved', W, D, worktop: H, overall: yR + 0.005, top: oakTop ? 'oak' : 'stone',
     drawers: { n: N, w: dbw, d: dbd, h: BOX_H - FLOOR },
+    drawerOptions: [2, 3, 4].filter((n) => n < 4 || W >= 1.2).map(drawerFor),
+    gaps, gapX: nicheHalf - 0.045, gapZ: D / 2 + 0.004, drawerAt: [0, yc, D / 2 + 0.03],
     niche: hasNiche ? { w: 2 * nicheHalf - 0.008, d: D - 0.0758 - 0.004, h: yN1 - yN0, shelves: p.niche === 'two' ? 2 : 1, one: nicheLevels([0.555]), two: nicheLevels([0.345, 0.675]) } : null,
     shelves: null
   };
@@ -444,8 +449,10 @@ function buildOpen(p, M) {
   const mid = drawers[Math.floor((N - 1) / 2)];
   const info = { niche: { x0: -inW / 2 + 0.02, x1: inW / 2 - 0.02, z0: -inD / 2 + 0.01, z1: inD / 2, levels: [yLow, yMidTop, caseBottom], group: shelves }, lights: [] };
   const specs = {
-    model: 'open', worktop: H, overall: H, top: oakTop ? 'oak' : 'stone',
+    model: 'open', W, D, worktop: H, overall: H, top: oakTop ? 'oak' : 'stone',
     drawers: { n: N, w: bw - 2 * bt, d: bd - bt, h: BOX_H - FLOOR },
+    drawerOptions: [2, 3, 4].filter((n) => n < 4 || W >= 1.2).map((n) => ({ n, w: (inW - gap * (n + 1)) / n - 0.052, d: bd - bt, h: BOX_H - FLOOR })),
+    gaps: [[yLow, yLow + lvl], [yMidTop, yMidTop + lvl]], gapX: inW / 2 - 0.09, gapZ: FD / 2 + 0.004, drawerAt: [0, yc, zF + 0.03],
     niche: null,
     shelves: { n: 2, w: inW, d: shelfD, levels: [lvl, lvl] }
   };

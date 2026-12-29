@@ -242,17 +242,29 @@ export function createViewer({ canvas, stage: stageEl, labels: labelsEl, initial
     for (const sz of [-1, 1]) { line([-W / 2 - 0.03, y, sz * D / 2], [xl - 0.05, y, sz * D / 2]); line([xl - tk, y, sz * D / 2 + tk], [xl + tk, y, sz * D / 2 - tk]); }
     line([xh, 0, D / 2], [xh, H, D / 2]);
     for (const yy of [0.001, H]) { line([W / 2 + 0.1, yy, D / 2], [xh + 0.05, yy, D / 2]); line([xh - tk, yy - tk, D / 2], [xh + tk, yy + tk, D / 2]); }
+    // Inside: the clear height above each shelf, and the size of a drawer (29 Dec 2026, Ali: "shelves, clearance above it, the drawer dimensions")
+    const sp = salon.specs, inner = [], ins = (m) => (m / 0.0254).toFixed(1);
+    if (sp && sp.gaps) for (const [y0, y1] of sp.gaps) {
+      const x = sp.gapX, z = sp.gapZ;
+      line([x, y0, z], [x, y1, z]);
+      for (const yy of [y0, y1]) line([x - tk, yy, z], [x + tk, yy, z]);
+      inner.push([`${ins(y1 - y0)} in clear`, [x, (y0 + y1) / 2, z]]);
+    }
+    if (sp && sp.drawers) inner.push([`Drawer inside ${ins(sp.drawers.w)} × ${ins(sp.drawers.d)} × ${ins(sp.drawers.h)} in`, sp.drawerAt]);
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
     dimGroup.add(new THREE.LineSegments(g, M.dim));
     const inch = (mm) => (mm / 25.4).toFixed(1) + ' in';
     const defs = [
-      [`${state.W} mm · ${inch(state.W)}`, [0, y, zf]], [`${state.D} mm · ${inch(state.D)}`, [xl, y, 0]], [`${state.H} mm · ${inch(state.H)}`, [xh, H / 2, D / 2]]
+      [`${state.W} mm · ${inch(state.W)}`, [0, y, zf]], [`${state.D} mm · ${inch(state.D)}`, [xl, y, 0]], [`${state.H} mm · ${inch(state.H)}`, [xh, H / 2, D / 2]],
+      ...inner
     ];
     defs.forEach((d, i) => {
       let L = dimLabels[i];
       if (!L) { L = { el: document.createElement('span'), v: new THREE.Vector3() }; L.el.className = 'dim'; labelsEl.appendChild(L.el); dimLabels[i] = L; }
-      L.el.textContent = d[0]; L.v.set(d[1][0], d[1][1], d[1][2]);
+      L.el.textContent = d[0]; L.v.set(d[1][0], d[1][1], d[1][2]); L.off = false;
+      L.el.classList.toggle('inner', i >= 3);
     });
+    for (let i = defs.length; i < dimLabels.length; i++) dimLabels[i].off = true;
   }
 
   /* ---------- the names of the parts (exploded view) ---------- */
@@ -345,7 +357,7 @@ export function createViewer({ canvas, stage: stageEl, labels: labelsEl, initial
   function placeLabels() {
     const tv = state.view === 'technical';
     for (const L of dimLabels) {
-      if (!tv) { L.el.style.display = 'none'; continue; }
+      if (!tv || L.off) { L.el.style.display = 'none'; continue; }
       _v.copy(L.v).project(camera);
       if (_v.z > 1 || Math.abs(_v.x) > 1.05 || Math.abs(_v.y) > 1.05) { L.el.style.display = 'none'; continue; }
       L.el.style.display = '';

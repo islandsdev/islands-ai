@@ -129,26 +129,36 @@ const mmIn = (m) => `${Math.round(m * 1000).toLocaleString('en-US')} mm · ${(m 
 const ins = (m) => (m / 0.0254).toFixed(1);
 function specsHTML() {
   if (!specs) return '';
-  const sp = specs, rows = [];
+  const sp = specs, rows = [], tables = [];
+  const both = (m) => `${Math.round(m * 1000).toLocaleString('en-US')} mm · ${ins(m)} in`;
+  rows.push(['Footprint', `${both(sp.W)} wide × ${both(sp.D)} deep`]);
   rows.push(['Worktop height', mmIn(sp.worktop)]);
-  if (sp.overall > sp.worktop + 0.001) rows.push(['Overall, to the gallery rail', mmIn(sp.overall)]);
-  const d = sp.drawers;
-  rows.push(['Drawers', `${d.n} soft-close, full extension. Inside each: ${ins(d.w)} in wide, ${ins(d.d)} in deep front to back, ${ins(d.h)} in tall`]);
+  if (sp.overall > sp.worktop + 0.001) rows.push(['To the top of the rail', mmIn(sp.overall)]);
+  // Drawers: inside each, for every drawer count this width allows; the chosen one in bold
+  const dr = (sp.drawerOptions || [sp.drawers]).map((o) => `<tr${o.n === sp.drawers.n ? ' class="on"' : ''}><td>${o.n} drawers</td><td>${ins(o.w)} × ${ins(o.d)} in, ${ins(o.h)} in deep</td></tr>`).join('');
+  tables.push(['Inside each drawer (wide × front to back, depth)', dr]);
+  // Shelves: the clear height above each one
   if (sp.niche) {
-    const n = sp.niche, list = (a) => a.map(ins).join(', ').replace(/, ([^,]*)$/, ' and $1');
-    rows.push(['Display niche', `${ins(n.w)} in wide, ${ins(n.d)} in deep, ${ins(n.h)} in tall`]);
-    rows.push(['Niche shelf heights', `${n.shelves === 1 ? '<b>' : ''}One shelf: ${list(n.one)} in${n.shelves === 1 ? '</b>' : ''}. ${n.shelves === 2 ? '<b>' : ''}Two shelves: ${list(n.two)} in${n.shelves === 2 ? '</b>' : ''}.`]);
+    const n = sp.niche, lv = (a) => a.map((h, i) => `<tr${(a.length - 1) === n.shelves ? ' class="on"' : ''}><td>${i === 0 ? 'Niche floor' : `Shelf ${i}`}</td><td>${ins(h)} in clear above</td></tr>`).join('');
+    tables.push([`Display niche, one shelf${n.shelves === 1 ? ' (your build)' : ''}`, lv(n.one)]);
+    tables.push([`Display niche, two shelves${n.shelves === 2 ? ' (your build)' : ''}`, lv(n.two)]);
+    rows.push(['Display niche', `${ins(n.w)} in wide, ${ins(n.d)} in deep, ${ins(n.h)} in tall inside`]);
   }
-  if (sp.shelves) rows.push(['Open shelves', `2 levels, ${ins(sp.shelves.levels[0])} in clear each. Shelves ${ins(sp.shelves.w)} × ${ins(sp.shelves.d)} in, solid oak`]);
+  if (sp.shelves) {
+    const L = sp.shelves.levels;
+    tables.push(['Open shelves', `<tr class="on"><td>Bottom shelf</td><td>${ins(L[0])} in clear above</td></tr><tr class="on"><td>Middle shelf</td><td>${ins(L[1])} in clear above, to the drawers</td></tr>`]);
+    rows.push(['Shelf size', `${ins(sp.shelves.w)} × ${ins(sp.shelves.d)} in, solid oak`]);
+  }
   rows.push(['Worktop', sp.top === 'oak' ? '38 mm solid wood, in your chosen wood' : '20 mm stone on an 18 mm oak deck']);
   if (sp.model === 'open') rows.push(['Frame', 'Welded 1.5 in square tube, 6 mm caster plates']);
   rows.push(['Base', isOpen() || build.casters === 'exposed' ? 'Four locking twin-wheel casters' : 'Concealed plinth']);
-  return `<section class="specs" id="cfg-specs" aria-label="Technical specs"><h3>Technical specs</h3><dl>${rows.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${v.replace(/&(?![a-z]+;)/g, '&amp;')}</dd></div>`).join('')}</dl>
+  return `<section class="specs" id="cfg-specs" aria-label="Technical specs"><h3>Technical specs</h3><dl>${rows.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
+    ${tables.map(([h, body]) => `<h4>${esc(h)}</h4><table>${body}</table>`).join('')}
     <p class="fine">Inside sizes are approximate. Our workshop confirms the final sizes with you before building.</p></section>`;
 }
 function renderSpecs() {
   const old = $('#cfg-specs'); if (old) old.remove();
-  if (!(view === 'exploded' || STEPS[step].id === 'summary')) return;
+  if (!(view === 'exploded' || view === 'technical' || STEPS[step].id === 'summary')) return;
   $('#cfg-body').insertAdjacentHTML('beforeend', specsHTML());
 }
 
